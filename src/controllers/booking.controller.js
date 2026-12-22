@@ -50,8 +50,11 @@ export const getBookings = async (req, res) => {
   const bookings = await Booking.find({ [req.user.role]: req.user._id })
     .populate("service", "title")
     .populate("customer provider", "name email")
-    .sort({ createdAt: -1 });
-  res.json({ bookings });
+    .sort({ createdAt: -1 })
+    .lean();
+  const paid = await Payment.find({ booking: { $in: bookings.map((b) => b._id) }, status: "Valid" }).distinct("booking");
+  const paidIds = new Set(paid.map(String));
+  res.json({ bookings: bookings.map((b) => ({ ...b, paid: paidIds.has(String(b._id)) })) });
 };
 
 export const reschedule = async (req, res) => {
